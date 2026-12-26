@@ -62,9 +62,13 @@ function detectFileEncodingWithoutBOM(fileName: string, buffer: Buffer): fileEnc
 }
 
 export function detectFileEncoding(fileName: string, buffer: Buffer): fileEncoding {
-    if(buffer.length < 4) {
-        throw Error(`File buffer is too short to detect encoding type : ${fileName}`);
+    let fileEncoding = detectFileEncodingWithBOM(fileName, buffer);
+    if(!fileEncoding) {
+        fileEncoding = buffer.length < 4 ? { encoding: 'utf-8', withBOM: false } : detectFileEncodingWithoutBOM(fileName, buffer);
     }
-    let fileEncoding = detectFileEncodingWithBOM(fileName, buffer) || detectFileEncodingWithoutBOM(fileName, buffer);
+    if(fileEncoding.encoding == 'utf-8' && !Buffer.from(buffer.toString('utf-8')).equals(buffer)) {
+        // An ANSI code page, e.g. windows-1250. latin1 maps every byte to one character, so the file survives the round trip.
+        fileEncoding = { encoding: 'latin1', withBOM: false };
+    }
     return fileEncoding;
 }

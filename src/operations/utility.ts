@@ -21,45 +21,53 @@ export function findfiles(filepath: string){
             return [];
         }
     } else {
-        filepath = path.join(process.env.GITHUB_WORKSPACE, filepath);
-        let firstWildcardIndex = function(str: string) {
-            let idx = str.indexOf('*');
-
-            let idxOfWildcard = str.indexOf('?');
-            if (idxOfWildcard > -1) {
-                return (idx > -1) ?
-                    Math.min(idx, idxOfWildcard) : idxOfWildcard;
-            }
-
-            return idx;
-        }
-
-        // Find app files matching the specified pattern
-        core.debug('Matching glob pattern: ' + filepath);
-
-        // First find the most complete path without any matching patterns
-        let idx = firstWildcardIndex(filepath);
-        core.debug('Index of first wildcard: ' + idx);
-        let slicedPath = filepath.slice(0, idx);
-        let findPathRoot = path.dirname(slicedPath);
-        if(slicedPath.endsWith("\\") || slicedPath.endsWith("/")){
-            findPathRoot = slicedPath;
-        }
-
-        core.debug('find root dir: ' + findPathRoot);
-
-        // Now we get a list of all files under this root
-        let allFiles = find(findPathRoot);
-
-        // Now matching the pattern against all files
-        filesList = match(allFiles, filepath, '', {matchBase: true, nocase: !!os.type().match(/^Win/) });
-
-        // Fail if no matching files were found
-        if (!filesList || filesList.length == 0) {
-            core.debug('No matching files were found with search pattern: ' + filepath);
-            return [];
+        filesList = findByPattern(path.join(process.env.GITHUB_WORKSPACE, filepath));
+        if(filesList.length == 0 && path.isAbsolute(filepath)) {
+            filesList = findByPattern(filepath);
         }
     }
+    return filesList;
+}
+
+function findByPattern(filepath: string): string[] {
+    let firstWildcardIndex = function(str: string) {
+        let idx = str.indexOf('*');
+
+        let idxOfWildcard = str.indexOf('?');
+        if (idxOfWildcard > -1) {
+            return (idx > -1) ?
+                Math.min(idx, idxOfWildcard) : idxOfWildcard;
+        }
+
+        return idx;
+    }
+
+    // Find app files matching the specified pattern
+    core.debug('Matching glob pattern: ' + filepath);
+
+    // First find the most complete path without any matching patterns
+    let idx = firstWildcardIndex(filepath);
+    core.debug('Index of first wildcard: ' + idx);
+    let slicedPath = filepath.slice(0, idx);
+    let findPathRoot = path.dirname(slicedPath);
+    if(slicedPath.endsWith("\\") || slicedPath.endsWith("/")){
+        findPathRoot = slicedPath;
+    }
+
+    core.debug('find root dir: ' + findPathRoot);
+
+    // Now we get a list of all files under this root
+    let allFiles = find(findPathRoot);
+
+    // Now matching the pattern against all files
+    let filesList = match(allFiles, filepath, '', {matchBase: true, nocase: !!os.type().match(/^Win/) })
+        .filter(file => fs.statSync(file).isFile());
+
+    // Fail if no matching files were found
+    if (filesList.length == 0) {
+        core.debug('No matching files were found with search pattern: ' + filepath);
+    }
+
     return filesList;
 }
 

@@ -98,7 +98,7 @@ export class XmlSubstitution {
                 }
     
                 if(isValueReplaced) {
-                    this.replacableTokenValues[ConfigFileAppSettingsTokenName] =  this.variableMap.get(attributeNameValue).replace(/"/g, "'");
+                    this.setTokenValue(ConfigFileAppSettingsTokenName, attributeNameValue);
                     isSubstitutionApplied = true;
                 }
             }
@@ -126,14 +126,14 @@ export class XmlSubstitution {
                 let ConfigFileConnStringTokenName = ConfigFileConnStringToken + '(' + xmlDomNodeAttributes.name + ')';
                 core.debug(`Substituting connectionString value for connectionString= ${xmlDomNodeAttributes.name} with token value: ${ConfigFileConnStringTokenName}`);
                 xmlDomNode.attr("connectionString", ConfigFileConnStringTokenName);
-                this.replacableTokenValues[ConfigFileConnStringTokenName] = this.variableMap.get(xmlDomNodeAttributes.name).replace(/"/g, "'");
+                this.setTokenValue(ConfigFileConnStringTokenName, xmlDomNodeAttributes.name);
                 isSubstitutionApplied = true;
             }
             else if(this.variableMap.get("connectionString") != undefined) {
                 let ConfigFileConnStringTokenName = ConfigFileConnStringToken + '(connectionString)';
                 core.debug(`Substituting connectionString value for connectionString= ${xmlDomNodeAttributes.name} with token value: ${ConfigFileConnStringTokenName}`);
                 xmlDomNode.attr("connectionString", ConfigFileConnStringTokenName);
-                this.replacableTokenValues[ConfigFileConnStringTokenName] = this.variableMap.get("connectionString").replace(/"/g, "'");
+                this.setTokenValue(ConfigFileConnStringTokenName, "connectionString");
                 isSubstitutionApplied = true
             }
         }
@@ -147,7 +147,18 @@ export class XmlSubstitution {
         return isSubstitutionApplied;
     }
     
+    private setTokenValue(tokenName: string, variableName: string) {
+        // An "&" that already starts an entity stays, because existing workflows pass escaped values.
+        this.replacableTokenValues[tokenName] = this.variableMap.get(variableName)
+            .replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        this.substitutedVariables.add(variableName);
+    }
+
     private variableMap: Map<any, any>;
     private xmlDomUtility: XmlDomUtility;
+    public substitutedVariables = new Set<string>();
     public replacableTokenValues = { "APOS_CHARACTER_TOKEN": "'" };
 }

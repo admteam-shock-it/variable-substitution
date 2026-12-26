@@ -4,14 +4,16 @@ var ltx = require('ltx');
 export class XmlDomUtility  {
 
     private xmlDomLookUpTable = {};
-    private headerContent;
+    private headerContent = "";
+    private footerContent = "";
+    private comments: string[] = [];
     private xmlDom;
 
     public constructor(xmlContent) {
         this.xmlDomLookUpTable = {};
-        this.headerContent = null;
+        xmlContent = this.replaceComments(xmlContent);
         this.xmlDom = ltx.parse(xmlContent);
-        this.readHeader(xmlContent);
+        this.readHeaderAndFooter(xmlContent);
         this.buildLookUpTable(this.xmlDom);
     }
 
@@ -19,18 +21,25 @@ export class XmlDomUtility  {
         return this.xmlDom;
     }
 
-    private readHeader(xmlContent) {
-        let index = xmlContent.indexOf('\n');
-        if(index > -1) {
-            let firstLine = xmlContent.substring(0,index).trim();
-            if(firstLine.startsWith("<?") && firstLine.endsWith("?>")) {
-                this.headerContent = firstLine;
-            }
-        }
+    /**
+     * ltx drops comments, so they go through it as text tokens. CDATA is matched only to skip comments inside it.
+     */
+    private replaceComments(xmlContent) {
+        return xmlContent.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, (match) =>
+            match.startsWith("<!--") ? `XML_COMMENT_TOKEN(${this.comments.push(match) - 1})` : match
+        );
+    }
+
+    private readHeaderAndFooter(xmlContent) {
+        this.headerContent = xmlContent.substring(0, xmlContent.search(/<[A-Za-z_:]/));
+        this.footerContent = xmlContent.substring(xmlContent.lastIndexOf(">") + 1);
     }
 
     public getContentWithHeader(xmlDom) {
-        return xmlDom ? (this.headerContent ? this.headerContent + "\n" : "") + xmlDom.root().toString() : "";
+        return xmlDom
+            ? (this.headerContent + xmlDom.root().toString() + this.footerContent)
+                .replace(/XML_COMMENT_TOKEN\((\d+)\)/g, (_, index) => this.comments[index])
+            : "";
     }
 
     /**

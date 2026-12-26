@@ -4,8 +4,8 @@
   "description": "File transformation and variable substitution task: Update tokens in your XML based configuration files and then replaces those tokens with variable values. Currently XML, JSON, YAML file formats are supported for variable substitution.",
   "main": "index.js",
   "scripts": {
-    "test": "mocha -r ts-node/register src/**/*.test.ts",
-    "build": "tsc",
+    "test": "mocha -n no-experimental-strip-types -r ts-node/register src/**/*.test.ts",
+    "build": "tsc && ncc build lib/variableSubstitution.js -o dist --license licenses.txt",
     "coverage": "nyc npm run test"
   },
   "repository": {
@@ -27,8 +27,8 @@
     "@types/minimatch": "^3.0.5",
     "@types/mocha": "^5.2.7",
     "@types/node": "^12.20.55",
+    "@vercel/ncc": "^0.45.1",
     "chai": "^4.2.0",
-    "js-yaml": "^4.1.1",
     "mocha": "^10.2.0",
     "nyc": "^15.0.1",
     "sinon": "^7.5.0",
@@ -37,9 +37,10 @@
   },
   "dependencies": {
     "@actions/core": "^1.10.1",
-    "@actions/github": "^5.1.1",
+    "jsonc-parser": "^3.3.1",
     "ltx": "^2.9.2",
-    "minimatch": "^3.0.8"
+    "minimatch": "^3.0.8",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=24.0.0"

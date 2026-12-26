@@ -10,6 +10,10 @@ With the Variable Substitution Action for GitHub, you can apply variable substit
 -	Variable substitution is applied for only the JSON keys predefined in the object hierarchy. It does not create new keys.
 -	Only variables defined explicitly as Environment variables as part of the workflow or system variables that are already available for workflow context can be used in substitution.
 -	Variable substitution takes effect only on the `applicationSettings`, `appSettings`, `connectionStrings` and `configSections` elements of configuration files. Please refer [this](https://docs.microsoft.com/en-us/azure/devops/pipelines/tasks/transforms-variable-substitution?view=azure-devops&tabs=Classic#xml-variable-substitution) for more information. 
+-	Every variable with a dot in its name, e.g. `ConnectionStrings.Default`, must match a key in at least one of the files. Names are case-sensitive. Otherwise the action fails and names the variable. Variables without a dot are not checked.
+-	The action also fails if one of the `files` patterns matches no file. No file is changed when the action fails before writing.
+-	Values are escaped in XML files. A value that already contains an entity, e.g. `&amp;`, is not escaped again.
+-	Comments are preserved. Supported encodings are UTF-8 and UTF-16LE. In files with another single-byte encoding, e.g. windows-1250, only ASCII values can be substituted.
 
 If you are looking for more Github Actions to deploy code or a customized image into an Azure Webapp or a Kubernetes service, consider using [Azure Actions](https://github.com/Azure/actions).
 
@@ -42,6 +46,16 @@ jobs:
         SECRET: ${{ secrets.SOME_SECRET }}
 
  ```
+# Development
+
+GitHub runs the action from `dist/index.js`. After every change in `src/`, run the commands below and commit `dist/`.
+
+```
+npm install
+npm test
+npm run build
+```
+
 # Contributing
 
 This project welcomes contributions and suggestions.  Most contributions require you to agree to a

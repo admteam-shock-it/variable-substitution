@@ -2,72 +2,30 @@ import core = require("@actions/core");
 
 import { EnvTreeUtility } from "./envVariableUtility";
 
+export interface ValueChange {
+    path: (string | number)[],
+    value: any
+}
+
 export class JsonSubstitution {
     constructor() {
         this.envTreeUtil = new EnvTreeUtility();
     }
 
-    private isUpperCamelCase(str) {
-        // console.log(isUpperCamelCase("Alice"));        // Output: true
-        // console.log(isUpperCamelCase("MyString"));     // Output: true
-        // console.log(isUpperCamelCase("camelCase"));    // Output: false
-        // console.log(isUpperCamelCase("NotCamelCASE")); // Output: false
-        // console.log(isUpperCamelCase("UPPERCASE"));    // Output: false
-        return /^[A-Z](([a-z]+[A-Z]?)*)$/.test(str);
-    }
-
-    private isAtSkippedEnvList(e) {
-        return ['ImageVersion'].some(i => i.toLowerCase() === e.toLowerCase());
-    }
-
-    validateAvailabilityEnviromentsInJson(jsonObject, envObject) {
-        let isValidated: boolean = false;
-
-        for (let e in envObject.child) {
-            let found: boolean = false;
-            console.log('[ii] e' , e);
-            
-            //let eSplited = e.split('.');
-            //console.log('[ii] eSplited' , eSplited);
-            if ( (this.isUpperCamelCase(e) && !this.isAtSkippedEnvList(e)) )
-            {
-                console.log('[ii] e' , e);
-                for(let jsonChild in jsonObject) {
-                    let jsonChildArray = jsonChild.split('.');
-                    console.log('[ii] jsonChildArray' , e);
-                    const isKeywordInArray = jsonChildArray.some(i => i.toLowerCase() === e.toLowerCase());
-                    //const isKeywordInArray = jsonChildArray.some(i => i.toLowerCase().includes('_boo') && i.toLowerCase() === e.toLowerCase() + '_boo');
-
-                    if (isKeywordInArray) {
-                      found=true;
-                      break;
-                    }
-                }
-                if(!found) {
-                    core.debug(`[!] key "${e}" ENV was NOT FOUND in jsonObjext`);
-    
-                    return isValidated;
-                }
-            }  
-        }
-
-        return !isValidated;
-    }
-    
-    substituteJsonVariable(jsonObject, envObject) {
+    substituteJsonVariable(jsonObject, envObject, changes: ValueChange[] = [], parentPath: (string | number)[] = []) {
         let isValueChanged: boolean = false;
         for(let jsonChild in jsonObject) {
             let jsonChildArray = jsonChild.split('.');
             let resultNode = this.envTreeUtil.checkEnvTreePath(jsonChildArray, 0, jsonChildArray.length, envObject);
             if(resultNode != undefined) {
+                let path = [...parentPath, Array.isArray(jsonObject) ? Number(jsonChild) : jsonChild];
                 if(resultNode.isEnd) {
+                    console.log('Substituting value for key: ' + path.join('.'));
                     switch(typeof(jsonObject[jsonChild])) {
                         case 'number':
-                            console.log('SubstitutingValueonKeyWithNumber', jsonChild , resultNode.value);
-                            jsonObject[jsonChild] = !isNaN(resultNode.value) ? Number(resultNode.value): resultNode.value;
+                            jsonObject[jsonChild] = resultNode.value.trim() && !isNaN(resultNode.value) ? Number(resultNode.value): resultNode.value;
                             break;
                         case 'boolean':
-                            console.log('SubstitutingValueonKeyWithBoolean' , jsonChild , resultNode.value);
                             jsonObject[jsonChild] = (
                                 resultNode.value == 'true' ? true : (resultNode.value == 'false' ? false : resultNode.value)
                             )
@@ -75,7 +33,6 @@ export class JsonSubstitution {
                         case 'object':
                         case null:
                             try {
-                                console.log('SubstitutingValueonKeyWithObject' , jsonChild , resultNode.value);
                                 jsonObject[jsonChild] = JSON.parse(resultNode.value);
                             }
                             catch(exception) {
@@ -84,13 +41,13 @@ export class JsonSubstitution {
                             }
                             break;
                         case 'string':
-                            console.log('SubstitutingValueonKeyWithString' , jsonChild , resultNode.value);
                             jsonObject[jsonChild] = resultNode.value;
                     }
+                    changes.push({ path, value: jsonObject[jsonChild] });
                     isValueChanged = true;
                 }
                 else {
-                    isValueChanged = this.substituteJsonVariable(jsonObject[jsonChild], resultNode) || isValueChanged;
+                    isValueChanged = this.substituteJsonVariable(jsonObject[jsonChild], resultNode, changes, path) || isValueChanged;
                 }
             }
         }

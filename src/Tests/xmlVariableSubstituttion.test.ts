@@ -65,7 +65,7 @@ describe('Test Xml Variable Substitution', () => {
         let targetXmlDomUtilityInstance = new XmlDomUtility(expectedContent);
         let expectedXmlDocument = targetXmlDomUtilityInstance.getXmlDom();
         replaceEscapeXMLCharacters(expectedXmlDocument);
-        let expectedDomContent = '\uFEFF' + xmlDomUtilityInstance.getContentWithHeader(expectedXmlDocument);
+        let expectedDomContent = '\uFEFF' + targetXmlDomUtilityInstance.getContentWithHeader(expectedXmlDocument);
         expectedDomContent = expectedDomContent.split("APOS_CHARACTER_TOKEN").join("'");
         expect(domContent).to.equal(expectedDomContent);
     });

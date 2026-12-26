@@ -5,8 +5,6 @@ import { EnvTreeUtility, isPredefinedVariable } from "../operations/envVariableU
 
 import { JsonSubstitution } from "../operations/jsonVariableSubstitutionUtility";
 
-import core = require("@actions/core");
-
 var expect = chai.expect;
 
 describe('Test JSON Variable Substitution', () => {
@@ -32,8 +30,7 @@ describe('Test JSON Variable Substitution', () => {
                 [ 'profile.preimum_level', '{"suaggar": "V4", "rok": "V5", "asranja": { "type" : "V6"}}'],
                 ['Ala', 'z kotem'], // UpperCamelCase
                 ['KotMa', 'Alę'], // UpperCamelCase
-                ['ConnectionStrings.DefaultConnection', 'asdf'], // UpperCamelCase
-                ['ImageVersion', ''] // skip this env
+                ['ConnectionStrings.DefaultConnection', 'asdf'] // UpperCamelCase
             ]);
             let envVarTree = {
                 value: null,
@@ -106,14 +103,6 @@ describe('Test JSON Variable Substitution', () => {
         };
 
         let jsonSubsitution =  new JsonSubstitution();
-
-        if(jsonSubsitution.validateAvailabilityEnviromentsInJson(jsonObject, EnvTreeUtility.getEnvVarTree()))
-        {
-            core.debug(`validateAvailabilityEnviromentsInJson SUCCEEDED`);
-        }
-        else {
-            throw new Error("Failed to validate the availability of envrionments for subsitution");
-        }
 
         isApplied = jsonSubsitution.substituteJsonVariable(jsonObject, EnvTreeUtility.getEnvVarTree());
         stub.restore();
